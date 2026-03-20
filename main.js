@@ -43,9 +43,17 @@ scene.add(pointLight, ambientLight);
 
 // const controls = new OrbitControls(camera, renderer.domElement);
 
+// Stars with twinkling effect
+const stars = [];
+const starMaterials = [];
+
 function addStar() {
   const geometry = new THREE.SphereGeometry(0.25, 24, 24);
-  const material = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  const material = new THREE.MeshStandardMaterial({ 
+    color: 0xffffff,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.5
+  });
   const star = new THREE.Mesh(geometry, material);
 
   const [x, y, z] = Array(3)
@@ -53,10 +61,32 @@ function addStar() {
     .map(() => THREE.MathUtils.randFloatSpread(100));
 
   star.position.set(x, y, z);
+  
+  star.userData = {
+    baseIntensity: Math.random() * 0.5 + 0.3,
+    twinkleSpeed: Math.random() * 3 + 1,
+    twinklePhase: Math.random() * Math.PI * 2,
+    baseScale: Math.random() * 0.5 + 0.8
+  };
+  
   scene.add(star);
+  stars.push(star);
+  starMaterials.push(material);
 }
 
 Array(200).fill().forEach(addStar);
+
+function updateStarsTwinkle(time) {
+  stars.forEach((star, index) => {
+    const { baseIntensity, twinkleSpeed, twinklePhase, baseScale } = star.userData;
+    const twinkle = Math.sin(time * twinkleSpeed + twinklePhase);
+    const intensity = baseIntensity + twinkle * 0.3;
+    const scale = baseScale + twinkle * 0.2;
+    
+    starMaterials[index].emissiveIntensity = Math.max(0.1, intensity);
+    star.scale.setScalar(Math.max(0.5, scale));
+  });
+}
 
 // Background
 
@@ -92,6 +122,16 @@ moon.position.setX(-10);
 jeff.position.z = -5;
 jeff.position.x = 2;
 
+// Scroll Progress Bar
+const progressBar = document.getElementById('progress-bar');
+
+function updateProgressBar() {
+  const scrollTop = window.scrollY || document.documentElement.scrollTop;
+  const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  const scrollPercent = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+  progressBar.style.width = scrollPercent + '%';
+}
+
 // Scroll Animation
 
 function moveCamera() {
@@ -106,21 +146,50 @@ function moveCamera() {
   camera.position.z = t * -0.01;
   camera.position.x = t * -0.0002;
   camera.rotation.y = t * -0.0002;
+  
+  updateProgressBar();
 }
 
 document.body.onscroll = moveCamera;
 moveCamera();
+
+// Mouse Parallax Effect
+let mouseX = 0;
+let mouseY = 0;
+let targetRotateX = 0;
+let targetRotateY = 0;
+
+const windowHalfX = window.innerWidth / 2;
+const windowHalfY = window.innerHeight / 2;
+
+document.addEventListener('mousemove', (event) => {
+  mouseX = (event.clientX - windowHalfX) / windowHalfX;
+  mouseY = (event.clientY - windowHalfY) / windowHalfY;
+});
+
+function updateJeffParallax() {
+  targetRotateY = mouseX * 0.5;
+  targetRotateX = mouseY * 0.5;
+  
+  jeff.rotation.x += (targetRotateX - jeff.rotation.x) * 0.05;
+  jeff.rotation.y += (targetRotateY - jeff.rotation.y) * 0.05;
+}
 
 // Animation Loop
 
 function animate() {
   requestAnimationFrame(animate);
 
+  const time = performance.now() * 0.001;
+
   torus.rotation.x += 0.01;
   torus.rotation.y += 0.005;
   torus.rotation.z += 0.01;
 
   moon.rotation.x += 0.005;
+
+  updateStarsTwinkle(time);
+  updateJeffParallax();
 
   // controls.update();
 
