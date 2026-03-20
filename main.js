@@ -6,6 +6,18 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 
 const scene = new THREE.Scene();
 
+// Mouse parallax effect
+const mouse = { x: 0, y: 0 };
+const targetRotation = { x: 0, y: 0 };
+
+document.addEventListener('mousemove', (event) => {
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+  
+  targetRotation.y = mouse.x * 0.2;
+  targetRotation.x = mouse.y * 0.2;
+});
+
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 
 const renderer = new THREE.WebGLRenderer({
@@ -43,9 +55,14 @@ scene.add(pointLight, ambientLight);
 
 // const controls = new OrbitControls(camera, renderer.domElement);
 
+const stars = [];
+
 function addStar() {
-  const geometry = new THREE.SphereGeometry(0.25, 24, 24);
-  const material = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  const geometry = new THREE.SphereGeometry(0.25, 8, 8);
+  const material = new THREE.MeshBasicMaterial({ 
+    color: 0xffffff,
+    transparent: true
+  });
   const star = new THREE.Mesh(geometry, material);
 
   const [x, y, z] = Array(3)
@@ -53,6 +70,16 @@ function addStar() {
     .map(() => THREE.MathUtils.randFloatSpread(100));
 
   star.position.set(x, y, z);
+  
+  // Add twinkle properties - enhanced for more visible twinkling
+  star.userData = {
+    twinkleSpeed: Math.random() * 0.05 + 0.02,
+    twinkleOffset: Math.random() * Math.PI * 2,
+    baseIntensity: 0.3,
+    twinkleAmount: Math.random() * 1.2 + 0.8
+  };
+  
+  stars.push(star);
   scene.add(star);
 }
 
@@ -94,6 +121,13 @@ jeff.position.x = 2;
 
 // Scroll Animation
 
+function updateScrollProgress() {
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const scrollPercent = (scrollTop / docHeight) * 100;
+  document.getElementById('scrollProgressBar').style.width = scrollPercent + '%';
+}
+
 function moveCamera() {
   const t = document.body.getBoundingClientRect().top;
   moon.rotation.x += 0.05;
@@ -106,6 +140,9 @@ function moveCamera() {
   camera.position.z = t * -0.01;
   camera.position.x = t * -0.0002;
   camera.rotation.y = t * -0.0002;
+  
+  // Update scroll progress
+  updateScrollProgress();
 }
 
 document.body.onscroll = moveCamera;
@@ -121,6 +158,21 @@ function animate() {
   torus.rotation.z += 0.01;
 
   moon.rotation.x += 0.005;
+
+  // Mouse parallax effect on jeff cube
+  jeff.rotation.x += (targetRotation.x - jeff.rotation.x) * 0.05;
+  jeff.rotation.y += (targetRotation.y - jeff.rotation.y) * 0.05;
+
+  // Star twinkling animation - enhanced
+  const time = Date.now() * 0.001;
+  stars.forEach(star => {
+    const { twinkleSpeed, twinkleOffset, baseIntensity, twinkleAmount } = star.userData;
+    const twinkle = baseIntensity + Math.sin(time * twinkleSpeed + twinkleOffset) * twinkleAmount;
+    
+    // Combine opacity and scale changes for more dramatic twinkling
+    star.material.opacity = Math.min(1, Math.max(0.1, twinkle));
+    star.scale.setScalar(0.8 + twinkle * 0.4);
+  });
 
   // controls.update();
 
