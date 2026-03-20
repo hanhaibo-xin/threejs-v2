@@ -1,5 +1,18 @@
 @import url("https://use.typekit.net/jmk3xov.css");
 
+/* Scroll Progress Bar */
+#progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 4px;
+  background: linear-gradient(90deg, #ff6347, #ff8c69, #ffb347);
+  z-index: 10000;
+  transition: width 0.1s ease-out;
+  box-shadow: 0 0 10px rgba(255, 99, 71, 0.5);
+}
+
 canvas {
   position: fixed;
   top: 0;
