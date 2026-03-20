@@ -6,6 +6,17 @@ canvas {
   left: 0;
 }
 
+#progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #ff6347, #ff9f43);
+  width: 0%;
+  z-index: 1000;
+  transition: width 0.1s ease-out;
+}
+
 
 :root {
   --dark-bg: rgba(15, 15, 15, 0.95);

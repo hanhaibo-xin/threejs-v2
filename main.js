@@ -45,7 +45,11 @@ scene.add(pointLight, ambientLight);
 
 function addStar() {
   const geometry = new THREE.SphereGeometry(0.25, 24, 24);
-  const material = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  const material = new THREE.MeshStandardMaterial({ 
+    color: 0xffffff,
+    emissive: 0xffffff,
+    emissiveIntensity: Math.random() * 0.5
+  });
   const star = new THREE.Mesh(geometry, material);
 
   const [x, y, z] = Array(3)
@@ -53,6 +57,11 @@ function addStar() {
     .map(() => THREE.MathUtils.randFloatSpread(100));
 
   star.position.set(x, y, z);
+  star.userData = {
+    baseEmissive: material.emissiveIntensity,
+    flickerSpeed: 0.5 + Math.random() * 2,
+    flickerOffset: Math.random() * Math.PI * 2
+  };
   scene.add(star);
 }
 
@@ -106,21 +115,54 @@ function moveCamera() {
   camera.position.z = t * -0.01;
   camera.position.x = t * -0.0002;
   camera.rotation.y = t * -0.0002;
+
+  // Update scroll progress bar
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const scrollPercent = (scrollTop / docHeight) * 100;
+  document.getElementById('progress-bar').style.width = scrollPercent + '%';
 }
 
 document.body.onscroll = moveCamera;
 moveCamera();
+
+// Mouse Parallax Effect
+let mouseX = 0;
+let mouseY = 0;
+let targetRotationX = 0;
+let targetRotationY = 0;
+
+document.addEventListener('mousemove', (event) => {
+  mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+  mouseY = (event.clientY / window.innerHeight) * 2 - 1;
+});
 
 // Animation Loop
 
 function animate() {
   requestAnimationFrame(animate);
 
+  const time = Date.now() * 0.001;
+
   torus.rotation.x += 0.01;
   torus.rotation.y += 0.005;
   torus.rotation.z += 0.01;
 
   moon.rotation.x += 0.005;
+
+  // Star twinkling effect
+  scene.children.forEach((child) => {
+    if (child.geometry && child.geometry.type === 'SphereGeometry' && child.userData.flickerSpeed) {
+      const flicker = Math.sin(time * child.userData.flickerSpeed + child.userData.flickerOffset);
+      child.material.emissiveIntensity = child.userData.baseEmissive * (0.5 + 0.5 * flicker);
+    }
+  });
+
+  // Mouse parallax effect on jeff (avatar cube)
+  targetRotationX = mouseY * 0.3;
+  targetRotationY = mouseX * 0.3;
+  jeff.rotation.x += (targetRotationX - jeff.rotation.x) * 0.05;
+  jeff.rotation.y += (targetRotationY - jeff.rotation.y) * 0.05;
 
   // controls.update();
 
